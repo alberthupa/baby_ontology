@@ -1,0 +1,473 @@
+@prefix col: <http://example.com/column/> .
+@prefix ex: <http://example.com/kpi/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:cart-abandonment-rate a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Cart_Abandonment_Rate" ;
+    ex:hasQuery <http://example.com/kpi/cart-abandonment-rate#query> ;
+    ex:usesColumn col:event-type,
+        col:session-id ;
+    skos:altLabel "Cart Abandonment Rate"@en ;
+    skos:definition "Percentage of shopping carts that are abandoned before purchase"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Cart_Abandonment_Rate"@en .
+
+ex:gross-profit-margin a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Gross_Profit_Margin" ;
+    ex:hasQuery <http://example.com/kpi/gross-profit-margin#query> ;
+    ex:usesColumn col:cost,
+        col:id,
+        col:inventory-item-id,
+        col:sale-price,
+        col:status ;
+    skos:altLabel "Gross Profit Margin"@en ;
+    skos:definition "Percentage of revenue that exceeds the cost of goods sold"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Gross_Profit_Margin"@en .
+
+ex:hasQuery rdfs:domain ex:KPI ;
+    rdfs:range ex:SQLQuery .
+
+ex:inventory-turnover a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Inventory_Turnover" ;
+    ex:hasQuery <http://example.com/kpi/inventory-turnover#query> ;
+    ex:usesColumn col:sold-at ;
+    skos:altLabel "Inventory Turnover"@en ;
+    skos:definition "Rate at which inventory is sold and replaced over a period"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Inventory_Turnover"@en .
+
+ex:mentionsColumn rdfs:domain ex:SQLQuery ;
+    rdfs:range ex:Column .
+
+ex:session-to-order-conversion a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Session_to_Order_Conversion" ;
+    ex:hasQuery <http://example.com/kpi/session-to-order-conversion#query> ;
+    ex:usesColumn col:id,
+        col:order-id,
+        col:session-id,
+        col:traffic-source,
+        col:user-id ;
+    skos:altLabel "Session to Order Conversion"@en ;
+    skos:definition "Conversion rate from website sessions to completed orders"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Session_to_Order_Conversion"@en .
+
+ex:sqlText rdfs:domain ex:SQLQuery ;
+    rdfs:range xsd:string .
+
+ex:usesColumn rdfs:domain ex:KPI ;
+    rdfs:range ex:Column .
+
+ex:average-order-value a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Average_Order_Value" ;
+    ex:hasQuery <http://example.com/kpi/average-order-value#query> ;
+    ex:usesColumn col:num-of-item,
+        col:order-id,
+        col:sale-price ;
+    skos:altLabel "Average Order Value"@en ;
+    skos:broader ex:total-revenue ;
+    skos:definition "Average monetary value of orders placed by customers"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Average_Order_Value"@en .
+
+<http://example.com/kpi/average-order-value#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:num-of-item,
+        col:order-id,
+        col:sale-price ;
+    ex:sqlText "SELECT AVG(sale_price * num_items) as avg_order_value FROM (SELECT o.order_id, o.num_of_item as num_items, AVG(oi.sale_price) as sale_price FROM orders o JOIN order_items oi ON o.order_id = oi.order_id GROUP BY o.order_id, o.num_of_item) subquery"^^xsd:string .
+
+<http://example.com/kpi/cart-abandonment-rate#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:event-type,
+        col:session-id ;
+    ex:sqlText "SELECT (1 - (COUNT(DISTINCT CASE WHEN e.event_type = 'purchase' THEN e.session_id END) * 1.0 / COUNT(DISTINCT CASE WHEN e.event_type = 'cart' THEN e.session_id END))) * 100 as cart_abandonment_rate FROM events e"^^xsd:string .
+
+ex:conversion-rate a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Conversion_Rate" ;
+    ex:hasQuery <http://example.com/kpi/conversion-rate#query> ;
+    ex:usesColumn col:event-type,
+        col:session-id,
+        col:user-id ;
+    skos:altLabel "Conversion Rate"@en ;
+    skos:broader ex:customer-acquisition-rate ;
+    skos:definition "Percentage of sessions that result in a purchase"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Conversion_Rate"@en .
+
+<http://example.com/kpi/conversion-rate#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:event-type,
+        col:session-id,
+        col:user-id ;
+    ex:sqlText "SELECT (COUNT(DISTINCT o.user_id) * 100.0 / COUNT(DISTINCT e.session_id)) as conversion_rate FROM events e LEFT JOIN orders o ON e.user_id = o.user_id WHERE e.event_type = 'purchase'"^^xsd:string .
+
+ex:customer-acquisition-cost a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Customer_Acquisition_Cost" ;
+    ex:hasQuery <http://example.com/kpi/customer-acquisition-cost#query> ;
+    ex:usesColumn col:id,
+        col:traffic-source ;
+    skos:altLabel "Customer Acquisition Cost"@en ;
+    skos:broader ex:customer-acquisition-rate ;
+    skos:definition "Average cost to acquire a new customer by traffic source"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Customer_Acquisition_Cost"@en .
+
+<http://example.com/kpi/customer-acquisition-cost#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:id,
+        col:traffic-source ;
+    ex:sqlText "SELECT u.traffic_source, COUNT(DISTINCT u.id) as customers_acquired, COUNT(DISTINCT u.id) as acquisition_cost_basis FROM users u GROUP BY u.traffic_source"^^xsd:string .
+
+<http://example.com/kpi/customer-acquisition-rate#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:created-at,
+        col:id ;
+    ex:sqlText "SELECT DATE_TRUNC('month', created_at) as month, COUNT(DISTINCT id) as new_customers FROM users GROUP BY DATE_TRUNC('month', created_at) ORDER BY month"^^xsd:string .
+
+<http://example.com/kpi/customer-lifetime-value#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:sale-price,
+        col:user-id ;
+    ex:sqlText "SELECT AVG(customer_total) as customer_lifetime_value FROM (SELECT user_id, SUM(sale_price) as customer_total FROM order_items GROUP BY user_id) customer_totals"^^xsd:string .
+
+ex:geographic-revenue-distribution a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Geographic_Revenue_Distribution" ;
+    ex:hasQuery <http://example.com/kpi/geographic-revenue-distribution#query> ;
+    ex:usesColumn col:id,
+        col:sale-price,
+        col:state,
+        col:status,
+        col:user-id ;
+    skos:altLabel "Geographic Revenue Distribution"@en ;
+    skos:broader ex:total-revenue ;
+    skos:definition "Revenue generated by different geographic regions"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Geographic_Revenue_Distribution"@en .
+
+<http://example.com/kpi/geographic-revenue-distribution#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:id,
+        col:sale-price,
+        col:state,
+        col:status,
+        col:user-id ;
+    ex:sqlText "SELECT u.state, SUM(oi.sale_price) as state_revenue FROM order_items oi JOIN users u ON oi.user_id = u.id WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY u.state ORDER BY state_revenue DESC"^^xsd:string .
+
+<http://example.com/kpi/gross-profit-margin#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:cost,
+        col:id,
+        col:inventory-item-id,
+        col:sale-price,
+        col:status ;
+    ex:sqlText "SELECT ((SUM(oi.sale_price) - SUM(ii.cost)) / SUM(oi.sale_price)) * 100 as gross_profit_margin FROM order_items oi JOIN inventory_items ii ON oi.inventory_item_id = ii.id WHERE oi.status NOT IN ('Cancelled', 'Returned')"^^xsd:string .
+
+<http://example.com/kpi/inventory-turnover#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:sold-at ;
+    ex:sqlText "SELECT COUNT(CASE WHEN sold_at IS NOT NULL THEN 1 END) * 1.0 / COUNT(*) as inventory_turnover FROM inventory_items"^^xsd:string .
+
+ex:monthly-active-users a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Monthly_Active_Users" ;
+    ex:hasQuery <http://example.com/kpi/monthly-active-users#query> ;
+    ex:usesColumn col:created-at,
+        col:user-id ;
+    skos:altLabel "Monthly Active Users"@en ;
+    skos:broader ex:customer-acquisition-rate ;
+    skos:definition "Number of unique users who made purchases each month"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Monthly_Active_Users"@en .
+
+<http://example.com/kpi/monthly-active-users#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:created-at,
+        col:user-id ;
+    ex:sqlText "SELECT DATE_TRUNC('month', created_at) as month, COUNT(DISTINCT user_id) as monthly_active_users FROM orders GROUP BY DATE_TRUNC('month', created_at) ORDER BY month"^^xsd:string .
+
+<http://example.com/kpi/order-fulfillment-time#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:created-at,
+        col:delivered-at ;
+    ex:sqlText "SELECT AVG(EXTRACT(EPOCH FROM (delivered_at - created_at))/86400) as avg_fulfillment_days FROM order_items WHERE delivered_at IS NOT NULL"^^xsd:string .
+
+ex:product-performance-by-brand a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Product_Performance_by_Brand" ;
+    ex:hasQuery <http://example.com/kpi/product-performance-by-brand#query> ;
+    ex:usesColumn col:id,
+        col:inventory-item-id,
+        col:product-brand,
+        col:sale-price,
+        col:status ;
+    skos:altLabel "Product Performance by Brand"@en ;
+    skos:broader ex:total-revenue ;
+    skos:definition "Revenue and units sold by product brand"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Product_Performance_by_Brand"@en .
+
+<http://example.com/kpi/product-performance-by-brand#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:id,
+        col:inventory-item-id,
+        col:product-brand,
+        col:sale-price,
+        col:status ;
+    ex:sqlText "SELECT ii.product_brand, COUNT(*) as units_sold, SUM(oi.sale_price) as brand_revenue FROM order_items oi JOIN inventory_items ii ON oi.inventory_item_id = ii.id WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY ii.product_brand ORDER BY brand_revenue DESC"^^xsd:string .
+
+ex:repeat-customer-rate a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Repeat_Customer_Rate" ;
+    ex:hasQuery <http://example.com/kpi/repeat-customer-rate#query> ;
+    ex:usesColumn col:order-id,
+        col:user-id ;
+    skos:altLabel "Repeat Customer Rate"@en ;
+    skos:broader ex:customer-lifetime-value ;
+    skos:definition "Percentage of customers who make more than one purchase"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Repeat_Customer_Rate"@en .
+
+<http://example.com/kpi/repeat-customer-rate#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:order-id,
+        col:user-id ;
+    ex:sqlText "SELECT (COUNT(CASE WHEN order_count > 1 THEN 1 END) * 100.0 / COUNT(*)) as repeat_customer_rate FROM (SELECT user_id, COUNT(DISTINCT order_id) as order_count FROM orders GROUP BY user_id) customer_orders"^^xsd:string .
+
+ex:return-rate a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Return_Rate" ;
+    ex:hasQuery <http://example.com/kpi/return-rate#query> ;
+    ex:usesColumn col:returned-at ;
+    skos:altLabel "Return Rate"@en ;
+    skos:broader ex:customer-lifetime-value ;
+    skos:definition "Percentage of order items that are returned"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Return_Rate"@en .
+
+<http://example.com/kpi/return-rate#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:returned-at ;
+    ex:sqlText "SELECT (COUNT(CASE WHEN returned_at IS NOT NULL THEN 1 END) * 100.0 / COUNT(*)) as return_rate FROM order_items"^^xsd:string .
+
+ex:revenue-by-product-category a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Revenue_by_Product_Category" ;
+    ex:hasQuery <http://example.com/kpi/revenue-by-product-category#query> ;
+    ex:usesColumn col:id,
+        col:inventory-item-id,
+        col:product-category,
+        col:sale-price,
+        col:status ;
+    skos:altLabel "Revenue by Product Category"@en ;
+    skos:broader ex:total-revenue ;
+    skos:definition "Revenue breakdown by product categories"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Revenue_by_Product_Category"@en .
+
+<http://example.com/kpi/revenue-by-product-category#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:id,
+        col:inventory-item-id,
+        col:product-category,
+        col:sale-price,
+        col:status ;
+    ex:sqlText "SELECT ii.product_category, SUM(oi.sale_price) as category_revenue FROM order_items oi JOIN inventory_items ii ON oi.inventory_item_id = ii.id WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY ii.product_category ORDER BY category_revenue DESC"^^xsd:string .
+
+ex:revenue-growth-rate a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Revenue_Growth_Rate" ;
+    ex:hasQuery <http://example.com/kpi/revenue-growth-rate#query> ;
+    ex:usesColumn col:created-at,
+        col:sale-price,
+        col:status ;
+    skos:altLabel "Revenue Growth Rate"@en ;
+    skos:broader ex:total-revenue ;
+    skos:definition "Month-over-month revenue growth percentage"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Revenue_Growth_Rate"@en .
+
+<http://example.com/kpi/revenue-growth-rate#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:created-at,
+        col:sale-price,
+        col:status ;
+    ex:sqlText "WITH monthly_revenue AS (SELECT DATE_TRUNC('month', oi.created_at) as month, SUM(oi.sale_price) as revenue FROM order_items oi WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY DATE_TRUNC('month', oi.created_at)) SELECT month, revenue, LAG(revenue) OVER (ORDER BY month) as prev_revenue, ((revenue - LAG(revenue) OVER (ORDER BY month)) / LAG(revenue) OVER (ORDER BY month)) * 100 as growth_rate FROM monthly_revenue"^^xsd:string .
+
+<http://example.com/kpi/session-to-order-conversion#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:id,
+        col:order-id,
+        col:session-id,
+        col:traffic-source,
+        col:user-id ;
+    ex:sqlText "SELECT u.traffic_source, COUNT(DISTINCT e.session_id) as total_sessions, COUNT(DISTINCT o.order_id) as total_orders, (COUNT(DISTINCT o.order_id) * 100.0 / COUNT(DISTINCT e.session_id)) as conversion_rate FROM events e LEFT JOIN users u ON e.user_id = u.id LEFT JOIN orders o ON e.user_id = o.user_id GROUP BY u.traffic_source"^^xsd:string .
+
+ex:shipping-performance a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Shipping_Performance" ;
+    ex:hasQuery <http://example.com/kpi/shipping-performance#query> ;
+    ex:usesColumn col:created-at,
+        col:shipped-at ;
+    skos:altLabel "Shipping Performance"@en ;
+    skos:broader ex:order-fulfillment-time ;
+    skos:definition "Percentage of orders shipped within expected timeframe"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Shipping_Performance"@en .
+
+<http://example.com/kpi/shipping-performance#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:created-at,
+        col:shipped-at ;
+    ex:sqlText "SELECT (COUNT(CASE WHEN EXTRACT(EPOCH FROM (shipped_at - created_at))/86400 <= 2 THEN 1 END) * 100.0 / COUNT(*)) as on_time_shipping_rate FROM order_items WHERE shipped_at IS NOT NULL"^^xsd:string .
+
+ex:top-selling-products a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Top_Selling_Products" ;
+    ex:hasQuery <http://example.com/kpi/top-selling-products#query> ;
+    ex:usesColumn col:id,
+        col:inventory-item-id,
+        col:product-name,
+        col:sale-price,
+        col:status ;
+    skos:altLabel "Top Selling Products"@en ;
+    skos:broader ex:total-revenue ;
+    skos:definition "Products generating the highest revenue"@en ;
+    skos:inScheme ex:glossary ;
+    skos:prefLabel "Top_Selling_Products"@en .
+
+<http://example.com/kpi/top-selling-products#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:id,
+        col:inventory-item-id,
+        col:product-name,
+        col:sale-price,
+        col:status ;
+    ex:sqlText "SELECT ii.product_name, SUM(oi.sale_price) as total_revenue FROM order_items oi JOIN inventory_items ii ON oi.inventory_item_id = ii.id WHERE oi.status NOT IN ('Cancelled', 'Returned') GROUP BY ii.product_name ORDER BY total_revenue DESC LIMIT 10"^^xsd:string .
+
+<http://example.com/kpi/total-revenue#query> a ex:SQLQuery ;
+    ex:mentionsColumn col:sale-price,
+        col:status ;
+    ex:sqlText "SELECT SUM(sale_price) as total_revenue FROM order_items WHERE status NOT IN ('Cancelled', 'Returned')"^^xsd:string .
+
+col:cost a ex:Column ;
+    rdfs:label "cost" .
+
+col:delivered-at a ex:Column ;
+    rdfs:label "delivered_at" .
+
+col:num-of-item a ex:Column ;
+    rdfs:label "num_of_item" .
+
+col:product-brand a ex:Column ;
+    rdfs:label "product_brand" .
+
+col:product-category a ex:Column ;
+    rdfs:label "product_category" .
+
+col:product-name a ex:Column ;
+    rdfs:label "product_name" .
+
+col:returned-at a ex:Column ;
+    rdfs:label "returned_at" .
+
+col:shipped-at a ex:Column ;
+    rdfs:label "shipped_at" .
+
+col:sold-at a ex:Column ;
+    rdfs:label "sold_at" .
+
+col:state a ex:Column ;
+    rdfs:label "state" .
+
+ex:order-fulfillment-time a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Order_Fulfillment_Time" ;
+    ex:hasQuery <http://example.com/kpi/order-fulfillment-time#query> ;
+    ex:usesColumn col:created-at,
+        col:delivered-at ;
+    skos:altLabel "Order Fulfillment Time"@en ;
+    skos:definition "Average time between order creation and delivery"@en ;
+    skos:inScheme ex:glossary ;
+    skos:narrower ex:shipping-performance ;
+    skos:prefLabel "Order_Fulfillment_Time"@en ;
+    skos:topConceptOf ex:glossary .
+
+ex:customer-lifetime-value a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Customer_Lifetime_Value" ;
+    ex:hasQuery <http://example.com/kpi/customer-lifetime-value#query> ;
+    ex:usesColumn col:sale-price,
+        col:user-id ;
+    skos:altLabel "Customer Lifetime Value"@en ;
+    skos:definition "Average total revenue generated by a customer over their lifetime"@en ;
+    skos:inScheme ex:glossary ;
+    skos:narrower ex:repeat-customer-rate,
+        ex:return-rate ;
+    skos:prefLabel "Customer_Lifetime_Value"@en ;
+    skos:topConceptOf ex:glossary .
+
+col:event-type a ex:Column ;
+    rdfs:label "event_type" .
+
+col:traffic-source a ex:Column ;
+    rdfs:label "traffic_source" .
+
+ex:customer-acquisition-rate a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Customer_Acquisition_Rate" ;
+    ex:hasQuery <http://example.com/kpi/customer-acquisition-rate#query> ;
+    ex:usesColumn col:created-at,
+        col:id ;
+    skos:altLabel "Customer Acquisition Rate"@en ;
+    skos:definition "Rate at which new customers are acquired per month"@en ;
+    skos:inScheme ex:glossary ;
+    skos:narrower ex:conversion-rate,
+        ex:customer-acquisition-cost,
+        ex:monthly-active-users ;
+    skos:prefLabel "Customer_Acquisition_Rate"@en ;
+    skos:topConceptOf ex:glossary .
+
+col:order-id a ex:Column ;
+    rdfs:label "order_id" .
+
+col:session-id a ex:Column ;
+    rdfs:label "session_id" .
+
+ex:total-revenue a ex:KPI,
+        skos:Concept ;
+    rdfs:label "Total_Revenue" ;
+    ex:hasQuery <http://example.com/kpi/total-revenue#query> ;
+    ex:usesColumn col:sale-price,
+        col:status ;
+    skos:altLabel "Total Revenue"@en ;
+    skos:definition "Total revenue generated from all completed orders"@en ;
+    skos:inScheme ex:glossary ;
+    skos:narrower ex:average-order-value,
+        ex:geographic-revenue-distribution,
+        ex:product-performance-by-brand,
+        ex:revenue-by-product-category,
+        ex:revenue-growth-rate,
+        ex:top-selling-products ;
+    skos:prefLabel "Total_Revenue"@en ;
+    skos:topConceptOf ex:glossary .
+
+col:inventory-item-id a ex:Column ;
+    rdfs:label "inventory_item_id" .
+
+col:created-at a ex:Column ;
+    rdfs:label "created_at" .
+
+col:user-id a ex:Column ;
+    rdfs:label "user_id" .
+
+col:status a ex:Column ;
+    rdfs:label "status" .
+
+col:id a ex:Column ;
+    rdfs:label "id" .
+
+col:sale-price a ex:Column ;
+    rdfs:label "sale_price" .
+
+ex:KPI rdfs:subClassOf skos:Concept .
+
+ex:glossary a skos:ConceptScheme ;
+    skos:hasTopConcept ex:customer-acquisition-rate,
+        ex:customer-lifetime-value,
+        ex:order-fulfillment-time,
+        ex:total-revenue ;
+    skos:prefLabel "KPI Business Glossary"@en .
+
